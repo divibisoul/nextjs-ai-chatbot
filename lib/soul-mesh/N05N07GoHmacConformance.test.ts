@@ -3,8 +3,8 @@ import test from 'node:test';
 import {
   signSoulMeshMessage,
   verifySoulMeshResponse,
-  type SoulMeshMessage,
 } from './SoulMeshHmac';
+import type { SoulMeshMessage } from './SoulMeshProtocol';
 
 const secret = '01234567890123456789012345678901';
 
