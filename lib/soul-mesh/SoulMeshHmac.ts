@@ -1,24 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { SoulMeshMessage } from './SoulMeshProtocol';
+import { canonicalModernMeshRequest, canonicalLegacyMeshResponse } from './GoCanonicalJson';
 
 const MAX_CLOCK_SKEW_MS = 30_000;
 
 function canonicalize(message: SoulMeshMessage, nonce: string): string {
-  return JSON.stringify({
-    protocol: message.protocol,
-    contractVersion: message.contractVersion,
-    id: message.id,
-    correlationId: message.correlationId,
-    source: message.source,
-    target: message.target,
-    kind: message.kind,
-    capability: message.capability ?? null,
-    payload: message.payload,
-    timestamp: message.timestamp,
-    transport: message.meta?.transport,
-    meta: message.meta ?? null,
-    nonce,
-  });
+  return canonicalModernMeshRequest(message, nonce);
 }
 
 export function createSoulMeshNonce(): string {
@@ -127,18 +114,17 @@ export function signSoulMeshResponse(
     },
   };
   const nonce = createSoulMeshNonce();
-  const canonical = JSON.stringify({
-    version: '1.0',
+  const canonical = canonicalLegacyMeshResponse({
     contractVersion: message.contractVersion,
-    messageId: message.id,
+    id: message.id,
     source: message.source,
     target: message.target,
     timestamp: message.timestamp,
-    nonce,
     correlationId: message.correlationId,
-    type: kind === 'error' ? 'ERROR' : 'TASK_RESULT',
-    payload: { capability: message.capability ?? '', payload: message.payload ?? {} },
-  });
+    kind,
+    capability: message.capability,
+    payload: message.payload,
+  }, nonce);
   const hmac = digest(canonical, secret);
   return { message, nonce, hmac };
 }
@@ -156,18 +142,17 @@ export function verifySoulMeshResponse(
   if (response.source !== request.target || response.target !== request.source) return false;
   if (response.kind !== 'response' && response.kind !== 'error') return false;
   if (!Number.isFinite(response.timestamp) || Math.abs(now - response.timestamp) > MAX_CLOCK_SKEW_MS) return false;
-  const canonical = JSON.stringify({
-    version: '1.0',
+  const canonical = canonicalLegacyMeshResponse({
     contractVersion: response.contractVersion,
-    messageId: response.id,
+    id: response.id,
     source: response.source,
     target: response.target,
     timestamp: response.timestamp,
-    nonce,
     correlationId: response.correlationId,
-    type: response.kind === 'error' ? 'ERROR' : 'TASK_RESULT',
-    payload: { capability: response.capability ?? '', payload: response.payload ?? {} },
-  });
+    kind: response.kind,
+    capability: response.capability,
+    payload: response.payload,
+  }, nonce);
   try {
     const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
     if (!/^[0-9a-f]{64}$/i.test(hmacValue)) return false;
