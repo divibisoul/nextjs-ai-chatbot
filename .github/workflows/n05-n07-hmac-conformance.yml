@@ -7,6 +7,7 @@ on:
       - 'lib/soul-mesh/SoulMeshHmac.ts'
       - 'lib/soul-mesh/peer-client.ts'
       - 'lib/soul-mesh/N05N07GoHmacConformance.test.ts'
+      - 'scripts/ts-extension-loader.mjs'
       - '.github/workflows/n05-n07-hmac-conformance.yml'
 
 permissions:
@@ -22,4 +23,4 @@ jobs:
         with:
           node-version: 22
       - name: Run N05-N07 Go HMAC conformance tests
-        run: node --experimental-strip-types --test lib/soul-mesh/N05N07GoHmacConformance.test.ts
+        run: node --experimental-transform-types --loader ./scripts/ts-extension-loader.mjs --test lib/soul-mesh/N05N07GoHmacConformance.test.ts
