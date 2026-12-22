@@ -28,7 +28,8 @@ export class N05PeerMeshBridge {
   this.transportRouter.register('http',async(peer,request,signal)=>{
    const state=this.peers.get(peer as NucleusId);if(!state)throw new Error(`PEER_NOT_CONFIGURED:${peer}`);
    const envelope=request as N05MeshEnvelope;
-   const hmacSecret=process.env.SOUL_MESH_HMAC_SECRET?.trim();
+   const peerSecret=process.env[`SOUL_MESH_PEER_KEY_${peer as NucleusId}`]?.trim()??'';
+   const hmacSecret=peerSecret||process.env.SOUL_MESH_HMAC_SECRET?.trim();
    const hmac=hmacSecret?signSoulMeshMessage(envelope as never,hmacSecret,envelope.nonce):undefined;
    const headers:Record<string,string>={'content-type':'application/json',accept:'application/json','x-soul-nucleus':'N05','x-soul-target':envelope.target,'x-correlation-id':envelope.correlationId,'x-soul-trace-id':envelope.traceId,traceparent:`00-${envelope.traceId.replaceAll('-','').slice(0,32).padEnd(32,'0')}-${envelope.id.replaceAll('-','').slice(0,16).padEnd(16,'0')}-01`};
    if(hmacSecret&&hmac){headers['x-soul-mesh-nonce']=envelope.nonce;headers['x-soul-mesh-hmac']=hmac;}
