@@ -16,6 +16,11 @@ const urls: Record<N05Peer, string | undefined> = {
   N07: process.env.SOUL_MESH_N07_URL,
 };
 
+export function getMeshSigningSecret(target: N05Peer): string {
+  const peerSecret = process.env[`SOUL_MESH_PEER_KEY_${target}`]?.trim() ?? '';
+  return peerSecret || process.env.SOUL_MESH_HMAC_SECRET?.trim() || '';
+}
+
 function nonce(): string { return randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32); }
 function canonical(message: SoulMeshMessage, nonceValue: string): string {
   return JSON.stringify({
@@ -68,7 +73,7 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const secret = process.env.SOUL_MESH_HMAC_SECRET?.trim() ?? '';
+      const secret = getMeshSigningSecret(target);
       const token = process.env.SOUL_MESH_TOKEN?.trim() ?? '';
       const headers: Record<string, string> = {
         'content-type': 'application/json',
