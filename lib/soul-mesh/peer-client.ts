@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { verifyCanonicalSoulMeshResponse, verifySoulMeshResponse } from './SoulMeshHmac';
 import type { SoulMeshMessage } from './SoulMeshProtocol';
+import { canonicalModernMeshRequest } from './GoCanonicalJson';
 import { createSoulMeshMessage, SOUL_MESH_PROTOCOL } from './SoulMeshProtocol';
 
 export const NUCLEUS_ID = 'N05' as const;
@@ -16,40 +17,39 @@ const urls: Record<N05Peer, string | undefined> = {
   N07: process.env.SOUL_MESH_N07_URL,
 };
 
-function nonce(): string { return randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32); }
-function canonical(message: SoulMeshMessage, nonceValue: string): string {
-  return JSON.stringify({
-    protocol: message.protocol,
-    contractVersion: message.contractVersion,
-    id: message.id,
-    correlationId: message.correlationId,
-    source: message.source,
-    target: message.target,
-    kind: message.kind,
-    capability: message.capability ?? null,
-    payload: message.payload,
-    timestamp: message.timestamp,
-    transport: message.meta?.transport,
-    meta: message.meta ?? null,
-    nonce: nonceValue,
-  });
+function nonce(): string {
+  return randomUUID().replaceAll('-', '').padEnd(32, '0').slice(0, 32);
 }
+
+function canonical(message: SoulMeshMessage, nonceValue: string): string {
+  return canonicalModernMeshRequest(message, nonceValue);
+}
+
 function hmac(message: SoulMeshMessage, nonceValue: string, secret: string): string {
   if (Buffer.byteLength(secret, 'utf8') < 32) throw new Error('SOUL_MESH_HMAC_SECRET_TOO_SHORT');
   return createHmac('sha256', secret).update(canonical(message, nonceValue), 'utf8').digest('hex');
 }
 
-function assertResponse(message: SoulMeshMessage, response: SoulMeshMessage, target: N05Peer) {
+function assertResponse(message: SoulMeshMessage, response: SoulMeshMessage, target: N05Peer): void {
   if (response.protocol !== SOUL_MESH_PROTOCOL) throw new Error('SOUL_MESH_PROTOCOL_MISMATCH');
   if (response.contractVersion !== message.contractVersion) throw new Error('SOUL_MESH_CONTRACT_VERSION_MISMATCH');
   if (response.correlationId !== message.correlationId) throw new Error('SOUL_MESH_CORRELATION_MISMATCH');
   if (response.source !== target || response.target !== NUCLEUS_ID) throw new Error('SOUL_MESH_ROUTE_MISMATCH');
+  if (response.kind !== 'response' && response.kind !== 'error') throw new Error('SOUL_MESH_INVALID_RESPONSE_KIND');
 }
 
-export async function sendTo(target: N05Peer, capability: string, payload: unknown, timeoutMs = 15_000, retries = 1): Promise<SoulMeshMessage> {
+export async function sendTo(
+  target: N05Peer,
+  capability: string,
+  payload: unknown,
+  timeoutMs = 15_000,
+  retries = 1,
+): Promise<SoulMeshMessage> {
   const url = urls[target];
   if (!url) throw new Error(`SOUL_MESH_PEER_URL_NOT_CONFIGURED:${target}`);
   if (!capability.trim()) throw new Error('SOUL_MESH_CAPABILITY_REQUIRED');
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('SOUL_MESH_INVALID_TIMEOUT');
+  if (!Number.isInteger(retries) || retries < 0 || retries > 3) throw new Error('SOUL_MESH_INVALID_RETRIES');
 
   const correlationId = randomUUID();
   const nonceValue = nonce();
@@ -60,7 +60,14 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
     capability,
     payload,
     correlationId,
-    meta: { runtime: 'nextjs-ai-chatbot', transport: 'HTTP', encoding: 'json', version: '1.1.0', nonce: nonceValue, traceId: correlationId },
+    meta: {
+      runtime: 'nextjs-ai-chatbot',
+      transport: 'HTTP',
+      encoding: 'json',
+      version: '1.1.0',
+      nonce: nonceValue,
+      traceId: correlationId,
+    },
   });
 
   let lastError: unknown;
@@ -83,22 +90,32 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
       } else if (process.env.NODE_ENV === 'production') {
         throw new Error(`SOUL_MESH_AUTH_NOT_CONFIGURED:${target}`);
       }
+
       const response = await fetch(`${url.replace(/\/$/, '')}/api/soul-mesh`, {
-        method: 'POST', headers, body: JSON.stringify(message), signal: controller.signal, cache: 'no-store',
+        method: 'POST',
+        headers,
+        body: JSON.stringify(message),
+        signal: controller.signal,
+        cache: 'no-store',
       });
-      const body = await response.json() as SoulMeshMessage & { nonce?: string; hmac?: string };
+      const body = await response.json().catch(() => null) as
+        | (SoulMeshMessage & { nonce?: string; hmac?: string })
+        | null;
+      if (!body) throw new Error('SOUL_MESH_INVALID_RESPONSE');
       assertResponse(message, body, target);
+
       if (secret) {
         const responseNonce = String(body.nonce ?? body.meta?.nonce ?? '').trim();
         const responseHmac = String(body.hmac ?? '').trim();
-        const validResponse = message.target === 'N07'
+        const validResponse = target === 'N07'
           ? verifySoulMeshResponse(message, body, secret, responseNonce, responseHmac)
           : verifyCanonicalSoulMeshResponse(message, body, secret);
-        if (!validResponse) {
-          throw new Error('SOUL_MESH_RESPONSE_HMAC_INVALID');
-        }
+        if (!validResponse) throw new Error('SOUL_MESH_RESPONSE_HMAC_INVALID');
       }
-      if (!response.ok || body.kind === 'error') throw new Error(`SOUL_MESH_REMOTE_ERROR:${target}:${response.status}`);
+
+      if (!response.ok || body.kind === 'error') {
+        throw new Error(`SOUL_MESH_REMOTE_ERROR:${target}:${response.status}`);
+      }
       return body;
     } catch (error) {
       lastError = error;
@@ -110,11 +127,16 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
   throw lastError instanceof Error ? lastError : new Error(`SOUL_MESH_REQUEST_FAILED:${target}`);
 }
 
-export async function requestPeerCapability(target: N05Peer, capability: string, payload: unknown, timeoutMs?: number) {
+export async function requestPeerCapability(
+  target: N05Peer,
+  capability: string,
+  payload: unknown,
+  timeoutMs = 15_000,
+): Promise<SoulMeshMessage> {
   return sendTo(target, capability, payload, timeoutMs);
 }
 
-export async function describePeer(target: N05Peer, timeoutMs?: number) {
+export async function describePeer(target: N05Peer, timeoutMs = 15_000): Promise<SoulMeshMessage> {
   return sendTo(target, 'mesh.describe', {}, timeoutMs);
 }
 
