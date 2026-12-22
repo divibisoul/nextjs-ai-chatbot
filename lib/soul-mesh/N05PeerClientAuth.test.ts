@@ -2,24 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHmac } from 'node:crypto';
 import { signCanonicalSoulMeshResponse } from './SoulMeshHmac';
+import { canonicalModernMeshRequest } from './GoCanonicalJson';
 import type { SoulMeshMessage } from './SoulMeshProtocol';
 
 const secret = '01234567890123456789012345678901';
-const canonicalRequest = (message: SoulMeshMessage, nonce: string) => JSON.stringify({
-  protocol: message.protocol,
-  contractVersion: message.contractVersion,
-  id: message.id,
-  correlationId: message.correlationId,
-  source: message.source,
-  target: message.target,
-  kind: message.kind,
-  capability: message.capability ?? null,
-  payload: message.payload,
-  timestamp: message.timestamp,
-  transport: message.meta?.transport,
-  meta: message.meta ?? null,
-  nonce,
-});
+const canonicalRequest = (message: SoulMeshMessage, nonce: string) =>
+  canonicalModernMeshRequest(message, nonce);
 
 test('N05 peer client signs the N07 canonical request and verifies the signed response', async () => {
   const previousURL = process.env.SOUL_MESH_N01_URL;
