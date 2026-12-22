@@ -8,6 +8,7 @@ on:
       - 'lib/soul-mesh/peer-client.ts'
       - 'lib/soul-mesh/N05N07GoHmacConformance.test.ts'
       - 'lib/soul-mesh/N05PeerClientAuth.test.ts'
+      - 'app/api/soul-mesh/route.ts'
       - 'scripts/ts-extension-loader.mjs'
       - '.github/workflows/n05-n07-hmac-conformance.yml'
 
