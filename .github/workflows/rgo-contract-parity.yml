@@ -1,0 +1,35 @@
+name: N05 RGO contract parity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/rgo/RgoFinding.ts'
+      - 'lib/rgo/RgoFinding.test.ts'
+      - '.github/workflows/rgo-contract-parity.yml'
+  push:
+    branches:
+      - 'ro-ciclo-05/n05-rgo-contract-parity-2026-12-26'
+    paths:
+      - 'lib/rgo/RgoFinding.ts'
+      - 'lib/rgo/RgoFinding.test.ts'
+      - '.github/workflows/rgo-contract-parity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: n05-rgo-contract-parity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: N05 canonical RGO adapter tests
+        run: pnpm exec tsx --test lib/rgo/RgoFinding.test.ts
+      - name: N05 TypeScript validation
+        run: pnpm exec tsc --noEmit
