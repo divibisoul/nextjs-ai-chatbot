@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "rgo-fixture-1",
+  "object_id": "fixture-object-1",
+  "timestamp": "2026-12-26T00:00:00Z",
+  "correlation_id": "fixture-correlation-1",
+  "trace_id": "fixture-trace-1",
+  "source": {
+    "system": "N07",
+    "module": "RGOContractFixture",
+    "version": "1.0.0"
+  },
+  "epistemic": {
+    "mode": "INSPECTION",
+    "verification_state": "VERIFIED"
+  },
+  "actionability": {
+    "status": "ACTIONABLE"
+  },
+  "failure": {
+    "type": "CONTRACT_TEST",
+    "title": "",
+    "description": "Canonical cross-runtime fixture",
+    "nature": "validation"
+  },
+  "correction_boundary": {
+    "problem_to_resolve": "Keep every adapter semantically equivalent",
+    "required_property": "CanonicalEnvelopeValidation"
+  },
+  "dual": {
+    "status": "DERIVED_FROM_CONTRACT",
+    "property": "CanonicalEnvelopeValidation",
+    "evidence_refs": [
+      "fixture-evidence-1"
+    ]
+  },
+  "capability": {},
+  "evidence": [
+    {
+      "id": "fixture-evidence-1",
+      "kind": "test",
+      "ref": "test://rgo/canonical-envelope-1.0.0"
+    }
+  ],
+  "provenance": {
+    "origin": "N07:rgo/contract.go",
+    "input_hash": "sha256:fixture"
+  }
+}
