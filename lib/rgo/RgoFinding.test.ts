@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { createN05RgoMeshMessage, deriveRgoDual, validateRgoFinding } from './RgoFinding';
 
 const base = {
@@ -67,4 +68,10 @@ test('N05 leaves a dual unresolved rather than inventing a missing correction bo
   });
   assert.equal(unresolved.dual.status, 'UNRESOLVED');
   assert.equal(unresolved.dual.property, undefined);
+});
+
+test('N05 adapter emits the shared N07 canonical golden fixture unchanged', () => {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/valid-envelope-1.0.0.json', import.meta.url), 'utf8'));
+  const message = createN05RgoMeshMessage(fixture);
+  assert.deepEqual(JSON.parse(JSON.stringify(message.payload)), fixture);
 });
