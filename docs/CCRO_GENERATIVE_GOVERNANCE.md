@@ -1,0 +1,55 @@
+# N05 — CC–RO Generative Governance
+
+**Owner:** N05 inference, conversation, retrieval/RAG and application dispatch.  
+**State:** proposed per-nucleus optimization contract; not a claim that all providers or retrieval paths are live.
+
+## Foundations
+- Identity/provenance of query, session, model/provider, prompt version, corpus/index, document/chunk, retrieval result and generated answer.
+- Separation of inference, retrieval, evidence, interpretation and external action.
+- Freshness, source authority, permission, privacy, retention and tenant scope.
+- Canonical Mesh identity, correlation, idempotency and response integrity.
+
+## Principles
+- N05 owns inference/conversation/retrieval behavior; N02 owns specialized reasoning, N06 owns cognitive support/planning, N04 owns tools/documents, N07 owns global orchestration.
+- A fluent answer is not evidence; citations must resolve to the source/chunk actually retrieved.
+- A retrieved document is not automatically authoritative, current or safe to execute.
+- Provider fallback is explicit and provenance-preserving.
+- RGO Finding, rule, relational relation and fruit are distinct entities.
+
+## Operational rules
+1. Inspect current inference agent, provider bridge, conversation route, retrieval adapter/index, Mesh endpoint and RGO adapter before change.
+2. Bind every answer to query, prompt/model/provider version, context, corpus/index version, retrieved source/chunk hashes, ranking and timestamps.
+3. Preserve source citations and mark unsupported statements as unknown/inference rather than fabricating.
+4. Distinguish cache hit, retrieved source, generated content and human-confirmed fact.
+5. Apply authorization and tenant boundaries before retrieval; prevent cross-user/session leakage and prompt-injection-driven tool calls.
+6. Keep xAI and optional OpenAI/Groq/local providers as independent adapters with explicit selection/fallback reason; no single cloud API is required for SOUL's baseline.
+7. Enforce canonical Mesh HMAC, nonce, timestamp, replay, correlation and response identity; auth is separate from action authorization.
+8. Reconcile RgoFinding shape with N02 and canonical N07/CCRO contract; no local schema may silently drift.
+9. On missing or conflicting sources, pause only the affected answer/dispatch and branch investigation across source, index, freshness, model, prompt and policy.
+10. Pair preventive mechanisms (source validation, isolation, injection defenses, schema checks) with generative mechanisms (better retrieval, hybrid ranking, new provider adapters).
+11. Test stale/deleted documents, conflicting sources, empty retrieval, malicious instructions, duplicate requests, provider outage and partial streaming.
+12. Revisit previous answers when corpus, index or source authority changes, without rewriting historical answer provenance.
+
+## Functional affinity
+- N02: specialized reasoning can consume retrieved context; N05 owns retrieval and answer dispatch.
+- N04: documents/tools/workflows can create or update corpus sources under N04 ownership and authorized transactions.
+- N06: cognitive synthesis can consume inference outputs; N06 remains owner of planning and bounded agent policy.
+- N03: transcript/media artifacts may be indexed only under privacy and source policies.
+- N01/N07: discovery, correlation, routing, resource and neural admission; no alternate inference engine.
+- SARA/CCRO: evidence-bearing findings and semantic gates; SARA remains continuity owner.
+
+## Required input/output contract
+Input: query, actor/tenant/session scope, prompt/model/provider version, corpus/index version, allowed source set, context refs, authorization, correlation/idempotency and resource budget.
+
+Output: answer, retrieved source/chunk IDs and hashes, ranking/score semantics, freshness, citations, model/provider, uncertainty/epistemic state, trace/correlation, tool-call proposals separated from authorized actions.
+
+## Known work and unresolved gates
+- PR #55 reconciles N05 RgoFinding with N02 and canonical CCRO; validate exact-head parity and keep it separate from PR #54 HMAC canonicalization.
+- PR #53 requires production Mesh HMAC ingress/egress; PR #54 aligns Go canonical envelope.
+- PR #47 includes 25-source conversation/retrieval capability fabric and resident runtime; verify each declared source has a real adapter and behavior test.
+- N05 LlamaIndex/Browser-Use and provider integrations need source pin, permission, provenance and live adapter evidence.
+- Workflow fan-out was paused/manual in the forensic snapshot; current CI and N06↔N05 live peer behavior remain gates.
+- Historical N05 RgoFinding differed from N02 in epistemic fields/validator behavior; do not assume parity from similar names.
+
+## Optimization acceptance
+Require retrieval-to-answer traceability, direct provider tests, negative/injection/isolation tests, RGO contract fixtures, HMAC interoperability, exact-head CI and real peer/provider execution before integrated or online claims.
