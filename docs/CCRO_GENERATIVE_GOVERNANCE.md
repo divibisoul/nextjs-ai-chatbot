@@ -53,3 +53,18 @@ Output: answer, retrieved source/chunk IDs and hashes, ranking/score semantics, 
 
 ## Optimization acceptance
 Require retrieval-to-answer traceability, direct provider tests, negative/injection/isolation tests, RGO contract fixtures, HMAC interoperability, exact-head CI and real peer/provider execution before integrated or online claims.
+
+
+## Cross-cutting addendum — reciprocal source perspectives and retrospective retrieval lineage
+
+**State:** proposed N05-specific application; not a claim that all sources or providers are live.  
+**Source:** current SOUL/CC–RO direction received 2026-12-28; technical synthesis, not a verbatim history export.
+
+- Preserve each retrieved source's identity, authority, version, freshness, scope and epistemic status. A narrower source may contain a distinction or counterexample that a broader source omits.
+- Compare sources and interpretations in both directions (A→B and B→A); record the third result as a separate synthesis artifact with citations, conflict state and provenance. Do not flatten disagreement or infer equivalence from semantic similarity.
+- A label, empty retrieval, missing citation or unknown corpus/index field is a GAP/UNKNOWN that opens investigation across source, index, freshness, permissions, model, prompt and policy; it is not proof that no source exists.
+- New evidence must revisit affected earlier retrieval and answer lineage append-only. Preserve prior answer provenance and the corpus/index/model versions used at the time.
+- Keep RgoFinding, rule, relation, perspective and fruit as distinct entities. Cross-nucleus contract parity must preserve N02/N05 adapters and local ownership while validating the shared envelope.
+- A generated answer remains interpretation until supported by retrieved source evidence; unsupported content stays unknown/inference, not fact. A proposed tool action remains separate from authorized execution.
+
+**Acceptance:** reciprocal source comparison, cited third artifact, gap-to-investigation links, cross-adapter RGO validation, stale/conflicting/malicious-source tests and exact-head CI.
