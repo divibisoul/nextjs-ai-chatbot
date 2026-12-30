@@ -1,7 +1,7 @@
 import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {EventEmitter} from 'node:events';
 // Server-local observation subscriber; does not replace existing Mesh, user tools, or provider execution.
-const nativeObservationBus=new EventEmitter();
+export const nativeObservationBus=new EventEmitter();
 export const EVENT='soul.event.deliver@1.0.0';
 export const CONTROL='soul.vagus.regulate@1.0.0';
 const OWNER='N05';
