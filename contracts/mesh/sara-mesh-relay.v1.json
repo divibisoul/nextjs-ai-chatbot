@@ -1,0 +1,213 @@
+{
+  "contract": "soul.sara.mesh-relay/1",
+  "state": "CANDIDATE_LOCAL_VERIFIED_SCOPED",
+  "mesh_protocol": "soul-mesh/1",
+  "mesh_contract_version": "1.1.0",
+  "native_owner": "SARA",
+  "gateway": "N01",
+  "authority_transfer": false,
+  "consumer_eligibility": [
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07"
+  ],
+  "locally_executed_active_consumers": [
+    "N04",
+    "N05",
+    "N06",
+    "N07"
+  ],
+  "request": {
+    "kind": "request",
+    "target": "N01",
+    "identity": [
+      "source",
+      "id",
+      "correlationId",
+      "capability"
+    ],
+    "authentication": "shared HMAC >= 32 bytes and canonical envelope",
+    "payload_max_bytes": 262144
+  },
+  "response": {
+    "required": [
+      "contract",
+      "owner",
+      "provider",
+      "gateway",
+      "capability",
+      "correlationId",
+      "upstreamCorrelationVerified",
+      "scope",
+      "payload"
+    ],
+    "owner": "SARA",
+    "gateway": "N01",
+    "max_upstream_response_bytes": 786432,
+    "scope": "AUTHENTICATED_MESH_GATEWAY_AND_CONFIGURED_SARA_HTTP_CORRELATION_NOT_INDEPENDENT_SARA_SIGNATURE"
+  },
+  "capabilities": [
+    {
+      "id": "sara.health@1.0.0",
+      "method": "GET",
+      "path": "/health",
+      "read_only": true
+    },
+    {
+      "id": "sara.capabilities@1.0.0",
+      "method": "GET",
+      "path": "/v1/capabilities",
+      "read_only": true
+    },
+    {
+      "id": "sara.state@1.0.0",
+      "method": "GET",
+      "path": "/v1/state",
+      "read_only": true
+    },
+    {
+      "id": "sara.cycle@1.0.0",
+      "method": "POST",
+      "path": "/v1/cycle",
+      "read_only": false
+    },
+    {
+      "id": "sara.audit@1.0.0",
+      "method": "POST",
+      "path": "/v1/audit",
+      "read_only": false
+    },
+    {
+      "id": "sara.regenerate@1.0.0",
+      "method": "POST",
+      "path": "/v1/regenerate",
+      "read_only": false
+    },
+    {
+      "id": "sara.trace@1.0.0",
+      "method": "GET",
+      "path": "/v1/trace/{cycle_id}",
+      "read_only": true
+    },
+    {
+      "id": "sara.vagus.publish@1.0.0",
+      "method": "POST",
+      "path": "/v1/vagus",
+      "read_only": false
+    },
+    {
+      "id": "sara.ccro.validate@1.0.0",
+      "method": "POST",
+      "path": "/v1/ccro/validate",
+      "read_only": false
+    },
+    {
+      "id": "sara.ccro.describe@1.0.0",
+      "method": "GET",
+      "path": "/v1/ccro/state",
+      "read_only": true
+    },
+    {
+      "id": "sara.ccro.transition@1.0.0",
+      "method": "POST",
+      "path": "/v1/ccro/transition",
+      "read_only": false
+    },
+    {
+      "id": "sara.ccro.reopen@1.0.0",
+      "method": "POST",
+      "path": "/v1/ccro/reopen",
+      "read_only": false
+    },
+    {
+      "id": "sara.continuity.record@1.0.0",
+      "method": "POST",
+      "path": "/v1/continuity/record",
+      "read_only": false,
+      "requires_separate_scoped_auth": true,
+      "eligible_consumers": [
+        "N07"
+      ]
+    },
+    {
+      "id": "sara.continuity.recover@1.0.0",
+      "method": "POST",
+      "path": "/v1/continuity/recover",
+      "read_only": true,
+      "requires_separate_scoped_auth": true,
+      "eligible_consumers": [
+        "N07"
+      ]
+    },
+    {
+      "id": "sara.continuity.status@1.0.0",
+      "method": "GET",
+      "path": "/v1/continuity/status",
+      "read_only": true,
+      "requires_separate_scoped_auth": true,
+      "eligible_consumers": [
+        "N07"
+      ]
+    }
+  ],
+  "known_gaps": [
+    "JEV runtime",
+    "individual SARA response signature",
+    "production multi-user scoped authorization",
+    "production restart and distributed nonce continuity"
+  ],
+  "gap_handling": "explicit LACUNA; no silent direct fallback in active mode",
+  "effect_guard": {
+    "scope": "process-local source+message ID",
+    "window_ms": 60000,
+    "max_identities": 4096,
+    "admit_before_dispatch": true,
+    "automatic_replay": false,
+    "durable_or_distributed": false
+  },
+  "migration": {
+    "env_mode": "SOUL_SARA_MESH_MODE",
+    "default": "direct",
+    "shadow": "GET only, original effect source remains legacy, shape comparison independent",
+    "canary_env": "SOUL_SARA_MESH_CANARY",
+    "active": "versioned supported calls through N01 only",
+    "automatic_fallback": false,
+    "rollback": "explicit direct mode with prior credentials, local reviewed changes only"
+  },
+  "time_limits_ms": {
+    "mesh_consumer": 17000,
+    "gateway_upstream": 15000
+  },
+  "proof_limit": "local active path, four consumers and rollback tested previously; continuity proof scoped to single configured application; not all remote branches or production",
+  "continuity_auth": {
+    "contract": "soul-continuity/1",
+    "scope": "explicit single application deployment; not individual user authentication",
+    "key_env": "SOUL_CONTINUITY_MESH_KEY",
+    "scope_env": [
+      "SOUL_CONTINUITY_SCOPE_USER",
+      "SOUL_CONTINUITY_SCOPE_AGENT"
+    ],
+    "ingress": "N07_APP_TOKEN distinct and >=32 bytes; shared Mesh peer cannot grant app context",
+    "sender": "N07",
+    "receiver": "N01",
+    "owner": "SARA",
+    "credential": "separate HMAC-SHA256 >=32 bytes; body base64 exact JSON bytes, correlation, capability, timestamp, nonce, roles and direction bound",
+    "response": "separately signed raw response bytes, same nonce; status strips global record counts",
+    "max_response_decoded_bytes": 524288,
+    "nonce_window_ms": 60000,
+    "timestamp_skew_ms": 30000,
+    "max_nonces": 4096,
+    "record_requires_durable": true,
+    "no_automatic_fallback": true,
+    "rollback": "explicit direct mode; preserve scope authorization when key configured; no storage deletion",
+    "limits": "process-local anti-replay; no production identity, power-loss, multi-process, exactly-once, or confidentiality proof; require secured transport for production"
+  },
+  "reconciliation": {
+    "historical_PR113": "28210a1146853055b819afbe0d6e3a11df15a558",
+    "ccro": "preserve all historical CCRO operations as versioned authenticated Mesh relay; unversioned CCRO bypass fails closed",
+    "consumer_adoption": "N01 candidate gateway implements new capability superset; other owner manifest copies and actual client routing remain separate until reconciled"
+  }
+}

@@ -5,11 +5,30 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/ccro-n05-sara-governance-20261230'
+    paths:
+      - 'lib/sara/SaraMeshRouting.ts'
+      - 'lib/sara/SaraMeshRuntimeBoundary.test.mjs'
+      - '.github/workflows/soul-mesh-ci.yml'
 
 permissions:
   contents: read
 jobs:
+  sara-runtime-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test SARA Mesh runtime boundary (injected sender, no provider)
+        run: node --test lib/sara/SaraMeshRuntimeBoundary.test.mjs
+
   verify:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
