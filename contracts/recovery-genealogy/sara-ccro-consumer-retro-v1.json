@@ -1,0 +1,43 @@
+{
+  "id": "SARA-CCRO-CONSUMER-RETRO-01-05",
+  "owner": "N05",
+  "provider": "SARA",
+  "gateway": "N01",
+  "foundation": "A governance capability belongs to SARA and the identity of each consumer is preserved.",
+  "principle": "Reconcile the four historically defined governance operations as a complementary relation without creating a new direct provider path.",
+  "law": "A valid versioned signed Mesh response retains capability, original provider and correlation; transition/reopen do not imply mutation. Private continuity is never granted to an ordinary peer.",
+  "rule": "New operations require active or explicit canary selection; do not silently fall back, retry an ambiguous effect or alter an earlier direct rollback surface.",
+  "mechanism": "Existing native TypeScript SARAClient routes four explicit operations through N01; no added provider implementation.",
+  "provenance": {
+    "prior_manifest_sha256": "ea8e4ed488109accdddd86b36c97f76c6ad4990ce0de994978bbaae4a8e78989",
+    "gateway_pr114": "76a1c8006d9bf0821cd237219eee58a362159613",
+    "manifest_sha256": "301208b3321f78f1a2dd00f0d0dad7998647760abfef0820c25136f90a1cc2b2",
+    "native_ccro_source": "9f28288c71d69919d7edd0ccb79f1dff914ec69f",
+    "cross_consumer_proof_sha256": "0a5f857f0558afc8781cf99eae182e58bbf27ec077f4876df044a31c52980cf0"
+  },
+  "fruits": {
+    "state": "REAL_LOCAL_NATIVE_CLIENT",
+    "operations": [
+      "describe",
+      "validate",
+      "transition",
+      "reopen"
+    ],
+    "executed": 4,
+    "correlation_verified": 4,
+    "blocked_root_slots": 13,
+    "transition_reopen_persisted": false
+  },
+  "limits": [
+    "Existing SARA operations continue explicit migration mode; new CCRO operations are not production activated.",
+    "No new direct CCRO implementation.",
+    "No evidence of all branches or general operation authorization; gateway remains configured SARA HTTP correlation, not independent SARA signature.",
+    "Other capability adoption is not inferred from copying manifest."
+  ],
+  "rollback": "Revert only this addition to the consumer branch, preserve old manifest via git ancestry; no data mutation by governance tests.",
+  "stack_reconciliation": {
+    "base_sha": "34dee4b8b4d5a9944cf490dc373306bdcf2aa8b5",
+    "proof_sha256": "01e9ecd5ce99148df010659686fcd40c517c3b207433c96f8886ff9ec5ab5367",
+    "scope": "exact parallel governance branch plus bounded Mesh/CCRO delta; historical branch preserved; local process proof repeated"
+  }
+}

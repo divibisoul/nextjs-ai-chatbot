@@ -1,3 +1,4 @@
+import { signGoRequest, verifyGoLegacyResponse } from './GoMeshCanonical';
 import { createHmac, randomUUID } from 'node:crypto';
 import { verifyCanonicalSoulMeshResponse, verifySoulMeshResponse } from './SoulMeshHmac';
 import type { SoulMeshMessage } from './SoulMeshProtocol';
@@ -46,12 +47,12 @@ function assertResponse(message: SoulMeshMessage, response: SoulMeshMessage, tar
   if (response.source !== target || response.target !== NUCLEUS_ID) throw new Error('SOUL_MESH_ROUTE_MISMATCH');
 }
 
-export async function sendTo(target: N05Peer, capability: string, payload: unknown, timeoutMs = 15_000, retries = 1): Promise<SoulMeshMessage> {
+export async function sendTo(target: N05Peer, capability: string, payload: unknown, timeoutMs = 15_000, retries = 1,correlationIdOverride?:string): Promise<SoulMeshMessage> {
   const url = urls[target];
   if (!url) throw new Error(`SOUL_MESH_PEER_URL_NOT_CONFIGURED:${target}`);
   if (!capability.trim()) throw new Error('SOUL_MESH_CAPABILITY_REQUIRED');
 
-  const correlationId = randomUUID();
+  const correlationId = correlationIdOverride?.trim()||randomUUID();
   const nonceValue = nonce();
   const message = createSoulMeshMessage({
     source: NUCLEUS_ID,
@@ -60,11 +61,16 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
     capability,
     payload,
     correlationId,
+    nonce: nonceValue,
     meta: { runtime: 'nextjs-ai-chatbot', transport: 'HTTP', encoding: 'json', version: '1.1.0', nonce: nonceValue, traceId: correlationId },
   });
 
+  const retrySafe=new Set(['mesh.ping','mesh.describe','mesh.health','mesh.handshake','capability.list','sara.health','sara.state','sara.capabilities','sara.trace']).has(capability);
+  const retryLimit=retrySafe&&Number.isFinite(retries)?Math.max(0,Math.min(3,Math.trunc(retries))):0;
   let lastError: unknown;
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
+  for (let attempt = 0; attempt <= retryLimit; attempt += 1) {
+    const attemptNonce=attempt===0?nonceValue:nonce();
+    const wire={...message,nonce:attemptNonce,timestamp:Date.now(),meta:{...message.meta,nonce:attemptNonce}};
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -75,23 +81,24 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
         accept: 'application/json',
         'x-soul-correlation-id': correlationId,
       };
+      if (token) headers.authorization = `Bearer ${token}`;
       if (secret) {
-        headers['x-soul-mesh-nonce'] = nonceValue;
-        headers['x-soul-mesh-hmac'] = hmac(message, nonceValue, secret);
+        headers['x-soul-mesh-nonce'] = attemptNonce;
+        headers['x-soul-mesh-hmac'] = target==='N07'?signGoRequest(wire,secret,attemptNonce):hmac(wire, attemptNonce, secret);
       } else if (token) {
         headers.authorization = `Bearer ${token}`;
       } else if (process.env.NODE_ENV === 'production') {
         throw new Error(`SOUL_MESH_AUTH_NOT_CONFIGURED:${target}`);
       }
       const response = await fetch(`${url.replace(/\/$/, '')}/api/soul-mesh`, {
-        method: 'POST', headers, body: JSON.stringify(message), signal: controller.signal, cache: 'no-store',
+        method: 'POST', headers, body: JSON.stringify(wire), signal: controller.signal, cache: 'no-store',
       });
       const body = await response.json() as SoulMeshMessage & { nonce?: string; hmac?: string };
       assertResponse(message, body, target);
       if (secret) {
         const responseNonce = String(body.nonce ?? body.meta?.nonce ?? '').trim();
         const responseHmac = String(body.hmac ?? '').trim();
-        const validResponse = message.target === 'N07'
+        const validResponse = message.target==='N07'?verifyGoLegacyResponse(message,body,secret):['N02','N03','N04'].includes(message.target)
           ? verifySoulMeshResponse(message, body, secret, responseNonce, responseHmac)
           : verifyCanonicalSoulMeshResponse(message, body, secret);
         if (!validResponse) {
@@ -102,7 +109,8 @@ export async function sendTo(target: N05Peer, capability: string, payload: unkno
       return body;
     } catch (error) {
       lastError = error;
-      if (attempt < retries) await new Promise(resolve => setTimeout(resolve, 150 * 2 ** attempt));
+      if (attempt < retryLimit && (error instanceof TypeError || (error instanceof Error && (error.name==='AbortError'||/SOUL_MESH_REMOTE_ERROR:.*:(408|429|5\d\d)$/.test(error.message))))) await new Promise(resolve => setTimeout(resolve, 150 * 2 ** attempt));
+      else break;
     } finally {
       clearTimeout(timer);
     }
