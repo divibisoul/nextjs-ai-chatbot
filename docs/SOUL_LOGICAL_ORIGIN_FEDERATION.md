@@ -1,0 +1,20 @@
+# SOUL — federação de origens lógicas, etapa SARA
+Identidade local: N05. Proprietário receptor N05; distingue origem física N01 de SARA/CCRO e origem física N07 de JEV.
+
+## Genealogia
+Herda sem substituir FED-GRAPH, FED-E2E, FED-AUTH, FED-EVENT, FED-CAUSAL, FED-FLOW, FED-DURABLE e FED-TRACE da [fundamentação científica versionada](https://github.com/divibisoul/nextjs-ai-chatbots/blob/7d7c1340edf7c54ce20ff1c001a370f675aa478e/docs/SOUL_FEDERATED_SCIENTIFIC_FOUNDATION.md). IDs são candidatos, não RG canônicos. Reusa contratos v1/v2/v3 existentes; nenhum novo barramento ou serviço externo. Não altera os papéis ancestrais dos núcleos.
+
+| Fundamento | Princípio | Lei/invariante | Regra/mecanismo | Medida/prova |
+|---|---|---|---|---|
+| FED-GRAPH + FED-E2E | Identidade lógica independente da localização física | origem lógica SARA/CCRO só pode chegar mediada por N01; JEV por N07; não inventar auto-rota física | proprietário verifica origem e MAC de relação; gateway autentica ingresso com chave separada e devolve recibo ligado ao hash original | nove destinos × três funções por origem; rejeitar mediador incorreto |
+| FED-AUTH + FED-EVENT | Autoridade mínima e autoria preservada | MAC sobre bytes exatos, identidade e correlação; replay rejeitado na janela definida | chave por relação, ingresso local autorizado, envelope opaco, recibo do proprietário; ativação explicitamente opt-in | identidade/assinatura/correlação incorretas falham; evento possui recibo de consumo |
+| FED-FLOW + FED-CAUSAL | Controle causal e proteção dos recursos | ACK não equivale a efeito; trabalho, tempo e memória finitos | fonte SARA com fila 32 e três ativos; expiração, limite de admissão 8→4 e repetição sem novo efeito; rejeitar excesso em vez de relaxar limite | quatro admitidos, quinto recusado, comando repetido sem renovação; testar todo o ciclo |
+| FED-TRACE + FED-DURABLE | Proveniência e reversão | evidência preserva origem, destino, tipo e versão; resultado excessivo não autoriza ampliação indiscriminada | projeção do recibo JEV validado, hash e tamanho da resposta nativa; não copiar histórico irrelevante | regressão dos recibos antigos e novos, resposta limitada; durabilidade após restart ainda lacuna |
+
+## Unidade dual-triúna: rede para agentes
+Mesh é transporte e descoberta/encaminhamento; Event Bus é publicação e consumo de dados; Nervo Vago é controle e realimentação. São funções distintas da mesma rede, não três redes duplicadas. Cada vínculo é bidirecional: solicitação/retorno e origem/destino são verificáveis, sem exigir broadcast. Início (identidade, autorização e contrato), meio (transporte, consumo, controle), fim (recibo do proprietário, medida e retorno ao fundamento); todas as três funções conservam seus próprios ciclos.
+
+Na expansão para agentes da Matriz e da Máquina de Aprendizado, agente é uma identidade lógica subordinada a um proprietário explícito, não um núcleo físico novo por definição. O mesmo contrato registra capacidade, autorização de operação, orçamento, causalidade, tempo, recuperação e revogação. Não confundir permissão de se relacionar com autorização para executar qualquer tarefa. Agentes devem usar o Mesh e interfaces Event Bus/Vagus existentes, nunca caminhos paralelos; tarefas com efeito necessitam recibo e autorização do proprietário. Não gerar auto-replicação nem ciclos de trabalho ilimitados; a expansão lógica pode ser aberta, cada execução é finita. Esses requisitos para agentes são PROJETADOS; a bateria atual usa operações nativas de observação e controle, não agentes de produção.
+
+## Reversão e escopo
+Flags existentes desativam o piloto; preservar branches/commit anterior e reverter apenas a mudança candidata. Não publicar em main nem alterar implantação de produção. Chaves de laboratório não entram no código; produção requer distribuição e rotação de chaves, TLS/mTLS, persistência e autorização por capacidade. Execução de cargas reais de agentes, durabilidade pós-restart e comportamento sob partições continuam LACUNAS. A validação conjunta e a genealogia da evidência são mantidas no relatório de regressão; este documento não é prova de execução.

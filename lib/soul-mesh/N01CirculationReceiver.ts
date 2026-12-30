@@ -11,6 +11,19 @@ const exact=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).length===ke
 const digest=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const mac=(key:string,part:string,cap:string,corr:string,p:unknown)=>createHmac('sha256',key).update('soul.n01.circulation/1'+part+'\n'+cap+'\n'+corr+'\n'+JSON.stringify(p)).digest('hex');
 const nativeOrigin=(v:string)=>/^N0[1-7]$/.test(v)&&v!==OWNER;
+const mediators:Record<string,string>={SARA:'N01',CCRO:'N01',JEV:'N07'};
+const origins=[...Array.from({length:7},(_,i)=>'N0'+(i+1)),...Object.keys(mediators)];
+const allowedOrigin=(v:string)=>nativeOrigin(v)||(Object.hasOwn(mediators,v)&&process.env.SOUL_ORIGIN_CIRCULATION_V3_ENABLED==='true');
+// Mesh ingress authenticates the physical source. Logical authority requires an exact mediator plus its own end-to-end proof below.
+const originOf=(m:{source:string;payload:unknown}):string=>{
+ const claimed=record(m.payload)?m.payload.origin:undefined;
+ if(typeof claimed==='string'&&Object.hasOwn(mediators,claimed)){
+  if(!allowedOrigin(claimed)||m.source!==mediators[claimed])throw err('CIRCULATION_IDENTITY');
+  return claimed;
+ }
+ if(!nativeOrigin(m.source))throw err('CIRCULATION_IDENTITY');
+ return m.source;
+};
 const v3=(key:string,part:string,origin:string,target:string,cap:string,corr:string,body:string)=>createHmac('sha256',key).update('soul.circulation/3'+part+'\n'+origin+'\n'+target+'\n'+cap+'\n'+corr+'\n'+body).digest('hex');
 const equal=(a:string,b:unknown)=>typeof b==='string'&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
 const err=(code:string,status=422)=>Object.assign(new Error(code),{status});
@@ -25,7 +38,7 @@ export class N01CirculationReceiver {
  private readonly offEvent:()=>void;private readonly offControl:()=>void;
  private state={limit:8,used:0,expires:0};private inflight=0;
  constructor(private readonly target:string,private readonly key:string,private readonly clock=Date.now,private readonly origin="N01"){
-   if(target!==OWNER||!nativeOrigin(origin)||Buffer.byteLength(key)<32)throw err('CIRCULATION_CONFIG_INVALID',503);
+   if(target!==OWNER||!allowedOrigin(origin)||Buffer.byteLength(key)<32)throw err('CIRCULATION_CONFIG_INVALID',503);
    const onEvent=(message:Delivery)=>this.consume(message),onControl=(message:Delivery)=>this.regulate(message);
    nativeObservationBus.on('soul.observation.received',onEvent);nativeObservationBus.on('soul.vagus.control',onControl);
    this.offEvent=()=>{nativeObservationBus.off('soul.observation.received',onEvent)};
@@ -46,7 +59,7 @@ export class N01CirculationReceiver {
    this.history.push(structuredClone(r));if(this.history.length>100)this.history.shift();this.receipts.set(String(p.commandId),r);
  }
  async receive(m:Inbound):Promise<Record<string,unknown>>{
-   if(m.protocol!=='soul-mesh/1'||m.contractVersion!=='1.1.0'||m.source!==this.origin||m.target!==this.target||m.kind!=='request'||!(m.capability===EVENT||m.capability===CONTROL)||!id(m.correlationId)||!Number.isFinite(m.timestamp)||Math.abs(Date.now()-m.timestamp)>30000||!record(m.payload))throw err('CIRCULATION_IDENTITY');
+   if(m.protocol!=='soul-mesh/1'||m.contractVersion!=='1.1.0'||originOf(m)!==this.origin||m.target!==this.target||m.kind!=='request'||!(m.capability===EVENT||m.capability===CONTROL)||!id(m.correlationId)||!Number.isFinite(m.timestamp)||Math.abs(Date.now()-m.timestamp)>30000||!record(m.payload))throw err('CIRCULATION_IDENTITY');
    let p:Record<string,unknown>;
    if(this.origin==='N01'){
       const {originProof,...data}=m.payload;p=data;
@@ -90,22 +103,22 @@ export class N01CirculationReceiver {
 const receivers=new Map<string,{key:string,receiver:N01CirculationReceiver}>();
 const keyFor=(origin:string)=>process.env[origin==='N01'?'SOUL_N01_CIRCULATION_'+OWNER+'_KEY':'SOUL_CIRCULATION_'+origin+'_'+OWNER+'_KEY']||'';
 const configured=(origin:string)=>{
- if(!nativeOrigin(origin))return false;
+ if(!allowedOrigin(origin))return false;
  const key=keyFor(origin);
- return Buffer.byteLength(key)>=32&&![process.env.SOUL_MESH_SECRET,process.env.SOUL_MESH_HMAC_SECRET,process.env.SOUL_MESH_TOKEN,process.env.SOUL_N01_CIRCULATION_KEY].includes(key)&&!Array.from({length:7},(_,i)=>'N0'+(i+1)).some(peer=>peer!==origin&&nativeOrigin(peer)&&keyFor(peer)===key);
+ return Buffer.byteLength(key)>=32&&![process.env.SOUL_MESH_SECRET,process.env.SOUL_MESH_HMAC_SECRET,process.env.SOUL_MESH_TOKEN,process.env.SOUL_N01_CIRCULATION_KEY,process.env.SOUL_LOGICAL_SARA_GATEWAY_KEY,process.env.SOUL_LOGICAL_CCRO_GATEWAY_KEY,process.env.SOUL_LOGICAL_JEV_GATEWAY_KEY].includes(key)&&!origins.some(peer=>peer!==origin&&allowedOrigin(peer)&&keyFor(peer)===key);
 };
 export function n01CirculationEnabled(){return process.env.SOUL_N01_CIRCULATION_ENABLED==='true'}
 export function n01CirculationReady(){
- return n01CirculationEnabled()&&process.env.SOUL_MESH_HOST==='127.0.0.1'&&Buffer.byteLength(process.env.SOUL_MESH_HMAC_SECRET||'')>=32&&Array.from({length:7},(_,i)=>'N0'+(i+1)).some(configured);
+ return n01CirculationEnabled()&&process.env.SOUL_MESH_HOST==='127.0.0.1'&&Buffer.byteLength(process.env.SOUL_MESH_HMAC_SECRET||'')>=32&&origins.some(configured);
 }
 export async function receiveN01Circulation(m:Inbound){
  if(!n01CirculationEnabled())throw err('CIRCULATION_DISABLED',503);
- if(!nativeOrigin(m.source))throw err('CIRCULATION_IDENTITY');
- if(!(process.env.SOUL_MESH_HOST==='127.0.0.1'&&Buffer.byteLength(process.env.SOUL_MESH_HMAC_SECRET||'')>=32)||!configured(m.source))throw err('CIRCULATION_CONFIG_INVALID',503);
- const key=keyFor(m.source);
- let entry=receivers.get(m.source);
+ const origin=originOf(m);
+ if(!(process.env.SOUL_MESH_HOST==='127.0.0.1'&&Buffer.byteLength(process.env.SOUL_MESH_HMAC_SECRET||'')>=32)||!configured(origin))throw err('CIRCULATION_CONFIG_INVALID',503);
+ const key=keyFor(origin);
+ let entry=receivers.get(origin);
  // A changed secret requires a controlled process restart; never reset replay state.
  if(entry&&entry.key!==key)throw err('CIRCULATION_CONFIG_INVALID',503);
- if(!entry){entry={key,receiver:new N01CirculationReceiver(OWNER,key,Date.now,m.source)};receivers.set(m.source,entry);}
+ if(!entry){entry={key,receiver:new N01CirculationReceiver(OWNER,key,Date.now,origin)};receivers.set(origin,entry);}
  return entry.receiver.receive(m);
 }
