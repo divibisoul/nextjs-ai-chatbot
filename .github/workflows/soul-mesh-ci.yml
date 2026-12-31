@@ -8,10 +8,13 @@ on:
   push:
     branches:
       - 'feat/ccro-n05-sara-governance-20261230'
+      - 'feat/ccro-sandhi-observations-n05-20261230'
     paths:
       - 'lib/sara/SaraMeshRouting.ts'
       - 'lib/sara/SaraMeshRuntimeBoundary.test.mjs'
       - '.github/workflows/soul-mesh-ci.yml'
+      - 'lib/soul-mesh/**'
+      - 'scripts/n05-native-ci-loader.mjs'
 
 permissions:
   contents: read
@@ -26,6 +29,31 @@ jobs:
           node-version: '24'
       - name: Test SARA Mesh runtime boundary (injected sender, no provider)
         run: node --test lib/sara/SaraMeshRuntimeBoundary.test.mjs
+
+  n05-native-circulation-boundary:
+    name: N05 native local circulation and signed boundary contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test existing local native mechanisms and signed fixture boundaries
+        env:
+          TEST_NUCLEUS: N05
+        run: >-
+          node --experimental-transform-types --import ./scripts/n05-native-ci-loader.mjs --test
+          lib/soul-mesh/N01CirculationReceiver.test.ts
+          lib/soul-mesh/OriginCirculation.test.ts
+          lib/soul-mesh/LogicalOrigin.test.ts
+          lib/soul-mesh/SandhiObservation.test.ts
+          lib/soul-mesh/N05PeerClientAuth.test.ts
+          lib/soul-mesh/N05PeerMutationIntegrity.test.ts
+          lib/soul-mesh/N05FederatedCapacity.test.ts
+          lib/soul-mesh/N05FederatedCirculation.test.ts
 
   verify:
     if: github.event_name == 'workflow_dispatch'
