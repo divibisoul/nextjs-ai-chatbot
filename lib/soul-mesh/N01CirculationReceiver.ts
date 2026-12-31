@@ -1,3 +1,4 @@
+import {observeSandhiEffect,sandhiObservationEnabled} from './SandhiObservation';
 import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {EventEmitter} from 'node:events';
 // Server-local observation subscriber; does not replace existing Mesh, user tools, or provider execution.
@@ -93,6 +94,16 @@ export class N01CirculationReceiver {
    try{
       nativeObservationBus.emit(event?'soul.observation.received':'soul.vagus.control',{payload:structuredClone(p),correlationId:m.correlationId,admissionToken});
       const receipt=this.receipts.get(identifier);if(!receipt)throw err('CIRCULATION_SUBSCRIBER_UNCONFIRMED',502);
+      // Native regulated admission was confirmed by the subscribed consumer before generating an observation.
+      if(!event&&receipt.state==='APPLIED'&&sandhiObservationEnabled()){
+       observeSandhiEffect({
+        operation:'soul.vagus.regulate@1.0.0',correlation:m.correlationId,origin:this.origin,
+        structuring:'Authenticated admission limit',manifesting:'Changed active observation admission budget',
+        input:p,validation:{commandId:identifier,origin:this.origin,target:this.target,subscriber:'nativeObservationBus',confirmed:true},effect:receipt,
+        beginMeasure:{factor:p.processingRateFactor,priority:p.priority},middleMeasure:{subscriberConfirmed:true},endMeasure:{before:receipt.before,after:receipt.after,ttlSeconds:receipt.ttlSeconds},
+        scope:'PROCESS_LOCAL_FEDERATED_OBSERVATION_ADMISSION_ONLY',
+       });
+      }
       if(this.origin==='N01')return {...receipt,consumerProof:mac(this.key,'/receipt',m.capability,m.correlationId,receipt)};
       const receipt_b64=Buffer.from(JSON.stringify({...receipt,origin:this.origin})).toString('base64');
       return {receipt_b64,consumerProof:v3(this.key,'/receipt',this.origin,this.target,m.capability,m.correlationId,receipt_b64)};
